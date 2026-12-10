@@ -1,0 +1,10 @@
+{
+  "name": "Zirve",
+  "short_name": "Zirve",
+  "description": "Yeni nesil sosyal yaşam",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#090d1c",
+  "theme_color": "#090d1c",
+  "orientation": "portrait"
+}

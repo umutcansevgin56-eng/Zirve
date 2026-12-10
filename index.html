@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#090d1c">
+<link rel="manifest" href="manifest.json">
+<title>Zirve</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+margin:0;
+min-height:100vh;
+background:linear-gradient(145deg,#090d1c,#17264a);
+color:white;
+font-family:Arial,sans-serif;
+display:flex;
+align-items:center;
+justify-content:center;
+text-align:center;
+}
+
+.content{padding:30px}
+
+.logo{
+font-size:65px;
+font-weight:900;
+color:#e8bd55;
+letter-spacing:5px;
+}
+
+p{color:#b9c4dc;font-size:16px}
+
+button{
+margin-top:25px;
+padding:15px 45px;
+border:0;
+border-radius:30px;
+background:linear-gradient(90deg,#d6a63e,#ffe29a);
+color:#111827;
+font-size:17px;
+font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="content">
+<div class="logo">ZİRVE</div>
+<p>Yeni nesil sosyal yaşam başlıyor.</p>
+<button onclick="alert('Zirve’ye hoş geldin!')">
+BAŞLA
+</button>
+</div>
+
+<script>
+if("serviceWorker" in navigator){
+window.addEventListener("load",()=>{
+navigator.serviceWorker.register("./sw.js");
+});
+}
+</script>
+
+</body>
+</html>
