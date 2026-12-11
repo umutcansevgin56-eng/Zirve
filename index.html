@@ -43,14 +43,14 @@ color:#111827;font-size:15px;font-weight:bold
 
 <div class="panel" id="loginPanel">
 <h2>Hoş geldin!</h2>
-<p>Telefon numaranı girerek devam et.</p>
+<p>Google hesabınla güvenli şekilde giriş yap.</p>
 
-<input id="phone" type="tel" placeholder="+905xxxxxxxxx">
+<input id="phone" type="tel" style="display:none" placeholder="+905xxxxxxxxx">
 
-<div id="recaptcha-container"></div>
+<div id="recaptcha-container" style="display:none"></div>
 
-<button id="loginBtn">GİRİŞ YAP - SMS KODU GÖNDER</button>
-<button class="secondary" id="registerBtn">KAYIT OL</button>
+<button id="loginBtn" style="display:none">GİRİŞ YAP - SMS KODU GÖNDER</button>
+<button class="secondary" id="registerBtn" style="display:none">KAYIT OL</button>
 <button class="secondary" id="googleBtn">Google ile giriş yap</button>
 
 <p id="message"></p>
@@ -64,6 +64,14 @@ maxlength="6" placeholder="SMS doğrulama kodu">
 <button id="verifyBtn">DOĞRULA VE DEVAM ET</button>
 <button class="secondary" id="backBtn">GERİ DÖN</button>
 <p id="otpMessage"></p>
+</div>
+
+<div class="panel hidden" id="usernamePanel">
+<h2>Kullanıcı adını oluştur</h2>
+<p>Zirve'de kullanacağın adı belirle.</p>
+<input id="usernameInput" type="text" maxlength="20" placeholder="Kullanıcı adın">
+<button id="saveUsernameBtn">KAYDET VE DEVAM ET</button>
+<p id="usernameMessage"></p>
 </div>
 
 <div class="panel hidden" id="userPanel">
@@ -85,10 +93,13 @@ GoogleAuthProvider,
 signInWithRedirect,
 getRedirectResult,
 onAuthStateChanged,
+updateProfile,
 signOut,
 setPersistence,
 browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+import { getDatabase, ref, get, update } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
 const firebaseConfig = {
 apiKey: "AIzaSyDRFoX33sfgZZ0ywcJDEVC0v9yrk9yC1Ng",
@@ -102,14 +113,16 @@ appId: "1:429400987355:web:b2045b021188b1072b9efe"
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+const db = getDatabase(app);
 
+let currentUser = null;
 let confirmationResult = null;
 let recaptchaVerifier = null;
 
 const $ = id => document.getElementById(id);
 
 function showPanel(panel) {
-["loginPanel","otpPanel","userPanel"].forEach(id => {
+["loginPanel","otpPanel","usernamePanel","userPanel"].forEach(id => {
 $(id).classList.add("hidden");
 });
 $(panel).classList.remove("hidden");
@@ -146,6 +159,30 @@ message("Numaranı +905xxxxxxxxx biçiminde yaz.");
 return;
 }
 
+
+const now = Date.now();
+const day = new Date();
+const dayKey = day.getFullYear() + "-" +
+  String(day.getMonth()+1).padStart(2,"0") + "-" +
+  String(day.getDate()).padStart(2,"0");
+const countKey = "zirve_sms_" + phone + "_" + dayKey;
+const cooldownKey = "zirve_cooldown_" + phone;
+
+const sentCount = Number(localStorage.getItem(countKey) || 0);
+const cooldownUntil = Number(localStorage.getItem(cooldownKey) || 0);
+
+if (now < cooldownUntil) {
+  message("Yeni SMS için " +
+    Math.ceil((cooldownUntil-now)/1000) +
+    " saniye beklemelisin.");
+  return;
+}
+
+if (sentCount >= 10) {
+  message("Bu numara bugün 10 SMS sınırına ulaştı.");
+  return;
+}
+
 $("loginBtn").disabled = true;
 $("registerBtn").disabled = true;
 message("Doğrulama hazırlanıyor...");
@@ -159,6 +196,8 @@ phone,
 recaptchaVerifier
 );
 
+localStorage.setItem(countKey, String(sentCount + 1));
+localStorage.setItem(cooldownKey, String(Date.now() + 60000));
 showPanel("otpPanel");
 otpMessage("SMS kodu gönderildi. Kodunu gir.");
 } catch (error) {
@@ -202,6 +241,30 @@ $("verifyBtn").disabled = false;
 }
 }
 
+async function saveUsername() {
+const username = $("usernameInput").value.trim();
+
+if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
+$("usernameMessage").textContent = "Kullanıcı adı 3-20 karakter olmalı. Harf, rakam ve _ kullanabilirsin.";
+return;
+}
+
+if (!currentUser) return;
+
+try {
+await update(ref(db, "users/" + currentUser.uid), {
+username: username,
+email: currentUser.email || "",
+updatedAt: Date.now()
+});
+await updateProfile(currentUser, { displayName: username });
+$("userInfo").textContent = "@" + username;
+showPanel("userPanel");
+} catch (error) {
+$("usernameMessage").textContent = "Kaydedilemedi: " + error.message;
+}
+}
+
 async function googleLogin() {
 message("Google girişine yönlendiriliyorsun...");
 try {
@@ -216,6 +279,7 @@ $("loginBtn").addEventListener("click", sendSMS);
 $("registerBtn").addEventListener("click", sendSMS);
 $("verifyBtn").addEventListener("click", verifySMS);
 $("googleBtn").addEventListener("click", googleLogin);
+$("saveUsernameBtn").addEventListener("click", saveUsername);
 
 $("backBtn").addEventListener("click", () => {
 showPanel("loginPanel");
@@ -233,12 +297,26 @@ await getRedirectResult(auth);
 message("Giriş hatası: " + error.message);
 }
 
-onAuthStateChanged(auth, user => {
+onAuthStateChanged(auth, async user => {
 if (user) {
+currentUser = user;
+try {
+const snapshot = await get(ref(db, "users/" + user.uid + "/username"));
+const username = snapshot.val();
+
+if (username) {
 showPanel("userPanel");
-$("userInfo").textContent =
-user.phoneNumber || user.email || "Giriş başarılı";
+$("userInfo").textContent = "@" + username;
 } else {
+$("usernameInput").value = "";
+$("usernameMessage").textContent = "";
+showPanel("usernamePanel");
+}
+} catch (error) {
+message("Kullanıcı bilgisi alınamadı: " + error.message);
+}
+} else {
+currentUser = null;
 showPanel("loginPanel");
 }
 });
