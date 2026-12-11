@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff0b0"/>
+      <stop offset="45%" stop-color="#d6a642"/>
+      <stop offset="100%" stop-color="#805315"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="100" fill="#080808"/>
+  <circle cx="256" cy="235" r="174" fill="none" stroke="url(#gold)" stroke-width="5"/>
+  <path d="M165 150 L195 190 L256 120 L317 190 L347 150 L329 225 L183 225 Z"
+        fill="url(#gold)" stroke="#fff0b0" stroke-width="5"/>
+  <path d="M195 270 L256 270 L215 365 L145 365 Z" fill="url(#gold)"/>
+  <path d="M256 270 L367 270 L256 365 L215 365 Z" fill="url(#gold)"/>
+  <text x="256" y="425" text-anchor="middle"
+        font-family="Georgia,serif" font-size="39"
+        font-weight="bold" letter-spacing="4" fill="url(#gold)">ZİRVE CHAT</text>
+</svg>
