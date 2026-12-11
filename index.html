@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#090d1c">
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="./manifest.json">
 <title>Zirve</title>
 <style>
 *{box-sizing:border-box}
@@ -13,12 +13,12 @@ body{
 margin:0;min-height:100vh;padding:20px;
 background:linear-gradient(145deg,#090d1c,#17264a);
 color:white;font-family:Arial,sans-serif;
-display:flex;align-items:center;justify-content:center;
+display:flex;align-items:center;justify-content:center
 }
 .content{width:100%;max-width:390px;text-align:center}
-.logo{font-size:55px;font-weight:900;color:#e8bd55;letter-spacing:5px}
+.logo{font-size:48px;font-weight:900;color:#e8bd55;letter-spacing:5px}
 p{color:#b9c4dc}
-.panel{background:#111b33;padding:25px;border-radius:22px;margin-top:25px}
+.panel{background:#111b33;padding:24px;border-radius:22px;margin-top:22px}
 input{
 width:100%;padding:15px;margin:9px 0;
 border:1px solid #344365;border-radius:12px;
@@ -28,11 +28,12 @@ button{
 width:100%;padding:15px;margin-top:12px;
 border:0;border-radius:12px;
 background:linear-gradient(90deg,#d6a63e,#ffe29a);
-color:#111827;font-size:16px;font-weight:bold
+color:#111827;font-size:15px;font-weight:bold
 }
 .secondary{background:#263653;color:white}
-a{color:#e8bd55;display:inline-block;margin-top:18px}
 .hidden{display:none}
+#message{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+#recaptcha-container{display:flex;justify-content:center;margin-top:12px}
 </style>
 </head>
 <body>
@@ -40,60 +41,212 @@ a{color:#e8bd55;display:inline-block;margin-top:18px}
 <div class="logo">ZİRVE</div>
 <p>Yeni nesil sosyal yaşam</p>
 
-<div class="panel" id="login">
+<div class="panel" id="loginPanel">
 <h2>Hoş geldin!</h2>
-<input id="phone" type="tel" placeholder="Telefon numaran">
-<input id="password" type="password" placeholder="Şifren">
-<button onclick="loginUser()">GİRİŞ YAP</button>
-<button class="secondary" onclick="show('register')">KAYIT OL</button>
-<button class="secondary" onclick="googleLogin()">Google ile giriş yap</button>
-<a href="#" onclick="show('forgot');return false">Şifremi unuttum</a>
+<p>Telefon numaranı girerek devam et.</p>
+
+<input id="phone" type="tel" placeholder="+905xxxxxxxxx">
+
+<div id="recaptcha-container"></div>
+
+<button id="loginBtn">GİRİŞ YAP - SMS KODU GÖNDER</button>
+<button class="secondary" id="registerBtn">KAYIT OL</button>
+<button class="secondary" id="googleBtn">Google ile giriş yap</button>
+
+<p id="message"></p>
 </div>
 
-<div class="panel hidden" id="register">
-<h2>Hesap oluştur</h2>
-<input id="newphone" type="tel" placeholder="Telefon numaran">
-<input id="newpassword" type="password" placeholder="Şifre oluştur">
-<button onclick="sendCode()">SMS KODU GÖNDER</button>
-<div id="verify" class="hidden">
-<input id="smscode" placeholder="SMS doğrulama kodu">
-<button onclick="verifyCode()">KAYDI TAMAMLA</button>
-</div>
-<a href="#" onclick="show('login');return false">Giriş ekranına dön</a>
+<div class="panel hidden" id="otpPanel">
+<h2>Telefonunu doğrula</h2>
+<p>Telefonuna gelen 6 haneli kodu gir.</p>
+<input id="smsCode" type="text" inputmode="numeric"
+maxlength="6" placeholder="SMS doğrulama kodu">
+<button id="verifyBtn">DOĞRULA VE DEVAM ET</button>
+<button class="secondary" id="backBtn">GERİ DÖN</button>
+<p id="otpMessage"></p>
 </div>
 
-<div class="panel hidden" id="forgot">
-<h2>Şifremi unuttum</h2>
-<input id="forgotphone" type="tel" placeholder="Telefon numaran">
-<button onclick="alert('Şifre yenileme servisi henüz bağlanmadı.')">KOD GÖNDER</button>
-<a href="#" onclick="show('login');return false">Giriş ekranına dön</a>
+<div class="panel hidden" id="userPanel">
+<h2>Hoş geldin!</h2>
+<p id="userInfo"></p>
+<button id="logoutBtn">ÇIKIŞ YAP</button>
 </div>
 </div>
 
-<script>
-function show(id){
-["login","register","forgot"].forEach(x=>
-document.getElementById(x).classList.add("hidden"));
-document.getElementById(id).classList.remove("hidden");
+<script type="module">
+import {initializeApp}
+from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+
+import {
+getAuth,
+RecaptchaVerifier,
+signInWithPhoneNumber,
+GoogleAuthProvider,
+signInWithRedirect,
+getRedirectResult,
+onAuthStateChanged,
+signOut,
+setPersistence,
+browserLocalPersistence
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+const firebaseConfig = {
+apiKey: "AIzaSyDRFoX33sfgZZ0ywcJDEVC0v9yrk9yC1Ng",
+authDomain: "barischat-5b708.firebaseapp.com",
+databaseURL: "https://barischat-5b708-default-rtdb.firebaseio.com",
+projectId: "barischat-5b708",
+storageBucket: "barischat-5b708.firebasestorage.app",
+messagingSenderId: "429400987355",
+appId: "1:429400987355:web:b2045b021188b1072b9efe"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+let confirmationResult = null;
+let recaptchaVerifier = null;
+
+const $ = id => document.getElementById(id);
+
+function showPanel(panel) {
+["loginPanel","otpPanel","userPanel"].forEach(id => {
+$(id).classList.add("hidden");
+});
+$(panel).classList.remove("hidden");
 }
-function loginUser(){
-alert("Gerçek giriş sistemi henüz bağlanmadı.");
+
+function message(text) {
+$("message").textContent = text;
 }
-function googleLogin(){
-alert("Google giriş sistemi henüz bağlanmadı.");
+
+function otpMessage(text) {
+$("otpMessage").textContent = text;
 }
-function sendCode(){
-let p=document.getElementById("newphone").value;
-let s=document.getElementById("newpassword").value;
-if(!p||!s){alert("Telefon ve şifreni gir.");return;}
-alert("SMS göndermek için doğrulama servisi bağlanmalı.");
+
+async function prepareRecaptcha() {
+if (recaptchaVerifier) {
+recaptchaVerifier.clear();
+recaptchaVerifier = null;
 }
-function verifyCode(){
-alert("SMS doğrulama servisi henüz bağlanmadı.");
+
+recaptchaVerifier = new RecaptchaVerifier(
+auth,
+"recaptcha-container",
+{size:"normal"}
+);
+
+await recaptchaVerifier.render();
 }
-if("serviceWorker" in navigator){
-navigator.serviceWorker.register("./sw.js");
+
+async function sendSMS() {
+const phone = $("phone").value.trim();
+
+if (!/^\+90[0-9]{10}$/.test(phone)) {
+message("Numaranı +905xxxxxxxxx biçiminde yaz.");
+return;
+}
+
+$("loginBtn").disabled = true;
+$("registerBtn").disabled = true;
+message("Doğrulama hazırlanıyor...");
+
+try {
+await prepareRecaptcha();
+
+confirmationResult = await signInWithPhoneNumber(
+auth,
+phone,
+recaptchaVerifier
+);
+
+showPanel("otpPanel");
+otpMessage("SMS kodu gönderildi. Kodunu gir.");
+} catch (error) {
+console.error(error);
+message("Hata: " + error.message);
+
+if (recaptchaVerifier) {
+recaptchaVerifier.clear();
+recaptchaVerifier = null;
+}
+} finally {
+$("loginBtn").disabled = false;
+$("registerBtn").disabled = false;
+}
+}
+
+async function verifySMS() {
+const code = $("smsCode").value.trim();
+
+if (!confirmationResult) {
+otpMessage("Önce SMS kodu istemelisin.");
+return;
+}
+
+if (!/^[0-9]{6}$/.test(code)) {
+otpMessage("6 haneli kodu doğru gir.");
+return;
+}
+
+$("verifyBtn").disabled = true;
+otpMessage("Doğrulanıyor...");
+
+try {
+await confirmationResult.confirm(code);
+confirmationResult = null;
+} catch (error) {
+console.error(error);
+otpMessage("Doğrulama hatası: " + error.message);
+} finally {
+$("verifyBtn").disabled = false;
+}
+}
+
+async function googleLogin() {
+message("Google girişine yönlendiriliyorsun...");
+try {
+const provider = new GoogleAuthProvider();
+await signInWithRedirect(auth, provider);
+} catch (error) {
+message("Google hatası: " + error.message);
+}
+}
+
+$("loginBtn").addEventListener("click", sendSMS);
+$("registerBtn").addEventListener("click", sendSMS);
+$("verifyBtn").addEventListener("click", verifySMS);
+$("googleBtn").addEventListener("click", googleLogin);
+
+$("backBtn").addEventListener("click", () => {
+showPanel("loginPanel");
+otpMessage("");
+});
+
+$("logoutBtn").addEventListener("click", async () => {
+await signOut(auth);
+});
+
+try {
+await setPersistence(auth, browserLocalPersistence);
+await getRedirectResult(auth);
+} catch (error) {
+message("Giriş hatası: " + error.message);
+}
+
+onAuthStateChanged(auth, user => {
+if (user) {
+showPanel("userPanel");
+$("userInfo").textContent =
+user.phoneNumber || user.email || "Giriş başarılı";
+} else {
+showPanel("loginPanel");
+}
+});
+
+if ("serviceWorker" in navigator) {
+navigator.serviceWorker.register("./sw.js").catch(console.error);
 }
 </script>
 </body>
-</html>
+  </html>
+  
