@@ -1,68 +1,99 @@
+
 <!DOCTYPE html>
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#090d1c">
 <link rel="manifest" href="manifest.json">
 <title>Zirve</title>
-
 <style>
 *{box-sizing:border-box}
-
 body{
-margin:0;
-min-height:100vh;
+margin:0;min-height:100vh;padding:20px;
 background:linear-gradient(145deg,#090d1c,#17264a);
-color:white;
-font-family:Arial,sans-serif;
-display:flex;
-align-items:center;
-justify-content:center;
-text-align:center;
+color:white;font-family:Arial,sans-serif;
+display:flex;align-items:center;justify-content:center;
 }
-
-.content{padding:30px}
-
-.logo{
-font-size:65px;
-font-weight:900;
-color:#e8bd55;
-letter-spacing:5px;
+.content{width:100%;max-width:390px;text-align:center}
+.logo{font-size:55px;font-weight:900;color:#e8bd55;letter-spacing:5px}
+p{color:#b9c4dc}
+.panel{background:#111b33;padding:25px;border-radius:22px;margin-top:25px}
+input{
+width:100%;padding:15px;margin:9px 0;
+border:1px solid #344365;border-radius:12px;
+background:#0b1428;color:white;font-size:16px
 }
-
-p{color:#b9c4dc;font-size:16px}
-
 button{
-margin-top:25px;
-padding:15px 45px;
-border:0;
-border-radius:30px;
+width:100%;padding:15px;margin-top:12px;
+border:0;border-radius:12px;
 background:linear-gradient(90deg,#d6a63e,#ffe29a);
-color:#111827;
-font-size:17px;
-font-weight:bold;
+color:#111827;font-size:16px;font-weight:bold
 }
+.secondary{background:#263653;color:white}
+a{color:#e8bd55;display:inline-block;margin-top:18px}
+.hidden{display:none}
 </style>
 </head>
-
 <body>
-
 <div class="content">
 <div class="logo">ZİRVE</div>
-<p>Yeni nesil sosyal yaşam başlıyor.</p>
-<button onclick="alert('Zirve’ye hoş geldin!')">
-BAŞLA
-</button>
+<p>Yeni nesil sosyal yaşam</p>
+
+<div class="panel" id="login">
+<h2>Hoş geldin!</h2>
+<input id="phone" type="tel" placeholder="Telefon numaran">
+<input id="password" type="password" placeholder="Şifren">
+<button onclick="loginUser()">GİRİŞ YAP</button>
+<button class="secondary" onclick="show('register')">KAYIT OL</button>
+<button class="secondary" onclick="googleLogin()">Google ile giriş yap</button>
+<a href="#" onclick="show('forgot');return false">Şifremi unuttum</a>
+</div>
+
+<div class="panel hidden" id="register">
+<h2>Hesap oluştur</h2>
+<input id="newphone" type="tel" placeholder="Telefon numaran">
+<input id="newpassword" type="password" placeholder="Şifre oluştur">
+<button onclick="sendCode()">SMS KODU GÖNDER</button>
+<div id="verify" class="hidden">
+<input id="smscode" placeholder="SMS doğrulama kodu">
+<button onclick="verifyCode()">KAYDI TAMAMLA</button>
+</div>
+<a href="#" onclick="show('login');return false">Giriş ekranına dön</a>
+</div>
+
+<div class="panel hidden" id="forgot">
+<h2>Şifremi unuttum</h2>
+<input id="forgotphone" type="tel" placeholder="Telefon numaran">
+<button onclick="alert('Şifre yenileme servisi henüz bağlanmadı.')">KOD GÖNDER</button>
+<a href="#" onclick="show('login');return false">Giriş ekranına dön</a>
+</div>
 </div>
 
 <script>
+function show(id){
+["login","register","forgot"].forEach(x=>
+document.getElementById(x).classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+}
+function loginUser(){
+alert("Gerçek giriş sistemi henüz bağlanmadı.");
+}
+function googleLogin(){
+alert("Google giriş sistemi henüz bağlanmadı.");
+}
+function sendCode(){
+let p=document.getElementById("newphone").value;
+let s=document.getElementById("newpassword").value;
+if(!p||!s){alert("Telefon ve şifreni gir.");return;}
+alert("SMS göndermek için doğrulama servisi bağlanmalı.");
+}
+function verifyCode(){
+alert("SMS doğrulama servisi henüz bağlanmadı.");
+}
 if("serviceWorker" in navigator){
-window.addEventListener("load",()=>{
 navigator.serviceWorker.register("./sw.js");
-});
 }
 </script>
-
 </body>
 </html>
